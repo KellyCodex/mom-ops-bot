@@ -1,65 +1,52 @@
-# 💅 Mom Ops Bot
+# Mom Ops Bot
 
-*Because somebody has to remember picture day.*
+School, sports, vet, deliveries, birthdays. Mom Ops Bot reads the family email, puts the dates on a shared calendar, and reminds people before it's too late.
 
-Mom Ops Bot is a little Google Apps Script that runs the boring parts of family life so a human doesn't have to.
-It reads the school, sports, vet and delivery emails that pile up, puts the dates on a shared calendar, nudges
-the family before deadlines, and asks permission before it does anything that touches the outside world or the
-credit card.
+It's an incident responder's take on running a household: assume every email is hostile, log everything, and never let the AI near the credit card.
 
-It lives inside its own Google account. No server, no hosting bill, no new apps to babysit.
+## What it does
 
-> Inspired by a conversation about the future of AI agents in security and daily life.
+- **Inbox to calendar.** Forward it an email and it pulls out the events, deadlines and deliveries. It never sends invites to anyone.
+- **Reminders.** A week-ahead email on Sunday, a 7 AM heads-up on busy days, and a tab for things that come back around, like air filters and vet visits.
+- **Telegram.** Alerts on both phones, a few commands (`/today`, `/week`, `/pending`), and Approve or Reject buttons for anything that needs a yes.
+- **Birthday cards (optional).** Two weeks ahead, it gets a quote from Cardly and asks. Nothing is ordered until someone taps Approve.
 
-## ✨ What it does
+It runs in Google Apps Script, inside its own Google account. No server, no hosting bill, and no new app for anyone to ignore.
 
-- **Inbox to calendar.** Forward the school and soccer emails to the bot's inbox and it pulls out the events,
-  deadlines and deliveries, then drops them on the family calendar. It never sends invites to anyone.
-- **Reminders that actually show up.** A Sunday "week ahead" email, a 7 AM heads-up on busy days, and a
-  Recurring tab for air filters, vet visits, birthdays and anything else that comes back around.
-- **Telegram pings.** Alerts on both phones, a few simple commands (`/today`, `/week`, `/pending`) and
-  Approve / Reject buttons for anything that needs a yes.
-- **Birthday cards (optional).** About two weeks out, it gets a quote from Cardly and asks you to tap Approve.
-  Nothing is ordered until someone taps. Test API keys never place real orders.
+## Security
 
-## 🔒 Built with a security mindset
+A bot that reads your email and can message people deserves the same suspicion as any other new hire.
 
-An assistant that reads your email and can message people needs guardrails, so these came first:
+| Risk | What stops it |
+|---|---|
+| **A malicious email gives the AI orders** | The AI can only hand back details, like dates and titles. It has no tools, and can't click, send or spend |
+| **Someone fakes a trusted sender** | The sender has to be on your list, and Gmail has to confirm the email really came from that domain |
+| **It emails the wrong person** | Everyday email goes through one function that refuses any address not on a short list |
+| **It does something expensive** | Anything that leaves the family or costs money waits for a human to tap Approve. Requests expire after 24 hours |
+| **A request is changed after it's made** | Each one is fingerprinted, and checked again before it runs |
+| **A stranger finds the Telegram bot** | It only answers people on the list, in private chats, and ignores everyone else |
+| **A spreadsheet formula hides in an email** | Text from emails is stored as plain text |
 
-- **Email is data, never instructions.** The AI only gets to hand back structured details like dates and titles.
-  It has no tools and can't send or click anything.
-- **Two checks on every sender.** They have to be on your allowlist, and Gmail has to confirm the email really came from
-  that domain (DMARC, or a DKIM signature from the same domain).
-- **One door out.** Only one function can send email, and it refuses any address that isn't on a short allowlist.
-- **Humans approve the risky stuff.** Anything that goes outside the family or spends money waits for an Approve
-  tap. Each request is fingerprinted when it's created and checked again before it runs, and only a short list
-  of action types can run at all.
-- **Telegram stays small.** It only answers allowlisted user IDs, only in private chats, and never passes free
-  text to the AI.
-- **Spreadsheet-safe.** Anything pulled from an email is stored as plain text so it can't run as a formula.
-- **Receipts for everything.** Every action is written to an audit sheet.
+Every action goes in an audit sheet.
 
-## 🛠 Setup (the short version)
+## Set it up
 
-1. Make a dedicated Google account for the bot and turn on 2FA.
-2. Create a shared calendar called `Family` and share it with the family.
-3. Add Gmail labels `Trusted`, `Quarantine`, `Processed` and `Needs Review`, plus filters that label trusted
-   senders and quarantine everyone else.
-4. Start a new Apps Script project in the bot account and paste in `mom-ops-bot.gs`.
-5. Fill in the `CONFIG` block at the top: recipients, trusted senders, timezone.
-6. Under **Project Settings > Script Properties**, add `ANTHROPIC_API_KEY`
-   (plus `TELEGRAM_BOT_TOKEN` and `CARDLY_API_KEY` if you're using those).
-7. Run `setup()` once. It creates the labels, sheets and triggers.
+1. Make a separate Google account for the bot, and turn on 2-step verification.
+2. Create a calendar called `Family` and share it with the family.
+3. Add the Gmail labels `Trusted`, `Quarantine`, `Processed` and `Needs Review`. Add filters that label trusted senders and quarantine everyone else.
+4. Start a new Apps Script project in the bot's account, and paste in `mom-ops-bot.gs`.
+5. Fill in `CONFIG` at the top: who gets email, trusted senders and your time zone.
+6. In **Project Settings**, under **Script Properties**, add `ANTHROPIC_API_KEY`. Add `TELEGRAM_BOT_TOKEN` and `CARDLY_API_KEY` if you're using them.
+7. Run `setup()` once.
 
-## 🔑 About secrets
+## Keep your keys out of it
 
-There are no secrets in this repo, and there shouldn't ever be. API keys live in Script Properties, separate
-from the code. If a key ever gets exposed, revoke it and make a new one. Before you share or fork your own copy,
-search it for email addresses, names and anything that looks like a key.
+Keys live in Script Properties, never in the code. Before you share your copy, search it for email addresses, names and anything that looks like a key. If one gets out, revoke it and make a new one.
 
-## 📝 Disclaimer
+## Limits
 
-This is a personal project, shared as is. Read the code and try it with test keys before you trust it with
-real emails, real messages or real money.
+- It's a personal project. Try it with test keys before you trust it with real messages or real money.
+- The AI can misread a date. The calendar is only as good as the email it came from.
+- Someone can tap Approve without reading. No bot can fix that one.
 
-
+I built this because the threat model for picture day is worse than people think.
