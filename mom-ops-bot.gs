@@ -144,16 +144,38 @@ function verifySender_(msg) {
   if (!fromAddr) return { ok: false, reason: 'Could not parse From address' };
   if (!isTrustedSender_(fromAddr)) return { ok: false, reason: 'Sender not on allowlist' };
 
-  const raw = msg.getRawContent();
-  const headerBlock = raw.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g, ' ');
-  const authLines = headerBlock.split(/\r?\n/).filter(l => /^Authentication-Results:/i.test(l));
-  const gmailAuth = authLines.filter(l => /mx\.google\.com/i.test(l));
+  const domain = fromAddr.split('@')[1].toLowerCase();
+  const verdict = gmailVerdict_(msg.getRawContent());
+  if (!verdict) return { ok: false, reason: 'No Gmail Authentication-Results header' };
 
-  if (gmailAuth.length === 0) return { ok: false, reason: 'No Gmail Authentication-Results header' };
-  const passed = gmailAuth.some(l => /dkim=pass/i.test(l) || /dmarc=pass/i.test(l));
-  if (!passed) return { ok: false, reason: 'DKIM/DMARC did not pass' };
+  // A pass only counts for the domain in the From line. Anyone can pass DKIM for a domain they own.
+  const matches = d => d === domain || d.endsWith('.' + domain) || (d.includes('.') && domain.endsWith('.' + d));
+  if (verdict.dmarc && verdict.dmarc.result === 'pass' && verdict.dmarc.domain === domain) return { ok: true };
+  if ((!verdict.dmarc || verdict.dmarc.result === 'none') && verdict.dkim.some(matches)) return { ok: true };
+  return { ok: false, reason: 'The sender could not be proven. It may be a fake' };
+}
 
-  return { ok: true };
+// Reads the result Gmail itself wrote. Gmail adds it at the top, so only the first one is trusted.
+function gmailVerdict_(raw) {
+  const headers = raw.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/);
+  const first = headers.find(l => /^Authentication-Results:/i.test(l));
+  if (!first) return null;
+  // Senders control the text inside quotes and brackets, so drop it before reading anything.
+  const parts = first.slice(first.indexOf(':') + 1).replace(/"[^"]*"/g, '').replace(/\([^)]*\)/g, '').split(';').map(p => p.trim());
+  if (parts[0].toLowerCase() !== 'mx.google.com') return null;
+  const out = { dkim: [], dmarc: null };
+  parts.slice(1).forEach(p => {
+    const m = p.toLowerCase().match(/^(dkim|dmarc)=(\w+)/);
+    if (!m) return;
+    if (m[1] === 'dmarc') {
+      const from = p.match(/header\.from=([^\s;]+)/i);
+      out.dmarc = { result: m[2], domain: from ? from[1].toLowerCase() : '' };
+    } else if (m[2] === 'pass') {
+      const d = p.match(/header\.(?:i|d)=@?([^\s;]+)/i);
+      if (d) out.dkim.push(d[1].toLowerCase().split('@').pop());
+    }
+  });
+  return out;
 }
 
 function isTrustedSender_(addr) {
@@ -169,8 +191,8 @@ function isTrustedSender_(addr) {
 }
 
 function extractAddress_(from) {
-  const m = from.match(/<([^>]+)>/);
-  const addr = (m ? m[1] : from).trim();
+  const all = from.match(/<[^<>]+>/g);  // the last one is the real address, a display name can hold a fake one
+  const addr = (all ? all[all.length - 1].slice(1, -1) : from).trim();
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr) ? addr : null;
 }
 

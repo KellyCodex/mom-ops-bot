@@ -28,7 +28,8 @@ An assistant that reads your email and can message people needs guardrails, so t
 
 - **Email is data, never instructions.** The AI only gets to hand back structured details like dates and titles.
   It has no tools and can't send or click anything.
-- **Two checks on every sender.** They have to be on your allowlist and pass DKIM or DMARC.
+- **Two checks on every sender.** They have to be on your allowlist, and Gmail has to confirm the email really came from
+  that domain (DMARC, or a DKIM signature from the same domain).
 - **One door out.** Only one function can send email, and it refuses any address that isn't on a short allowlist.
 - **Humans approve the risky stuff.** Anything that goes outside the family or spends money waits for an Approve
   tap. Each request is fingerprinted when it's created and checked again before it runs, and only a short list
