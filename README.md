@@ -49,4 +49,8 @@ Keys live in Script Properties, never in the code. Before you share your copy, s
 - The AI can misread a date. The calendar is only as good as the email it came from.
 - Someone can tap Approve without reading. No bot can fix that one.
 
+## License
+
+[MIT](LICENSE)
+
 I built this because the threat model for picture day is worse than people think.
