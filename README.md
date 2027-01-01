@@ -54,6 +54,6 @@ The text of each email it processes goes to Anthropic so the AI can find the dat
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 I built this because the threat model for picture day is worse than people think.
