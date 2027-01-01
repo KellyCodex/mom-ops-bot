@@ -49,6 +49,9 @@ Keys live in Script Properties, never in the code. Before you share your copy, s
 - The AI can misread a date. The calendar is only as good as the email it came from.
 - Someone can tap Approve without reading. No bot can fix that one.
 
+
+The text of each email it processes goes to Anthropic so the AI can find the dates. Don't forward anything you wouldn't want sent there.
+
 ## License
 
 [MIT](LICENSE)
