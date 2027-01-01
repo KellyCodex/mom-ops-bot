@@ -1,6 +1,6 @@
 /**
- * Family Inbox Bot - FULL v6
- * Phase 1 + deadlines + Chewy + Recurring (email + calendar) + Telegram alerts/approvals + Cardly birthday cards
+ * Mom Ops Bot
+ * Turns family email into calendar events and reminders, with optional Telegram approvals and birthday cards.
  */
 
 // ====================== CONFIG ======================
